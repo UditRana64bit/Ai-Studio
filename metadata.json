@@ -1,0 +1,6 @@
+{
+  "name": "Private Site Studio",
+  "description": "A private, credential-locked publishing studio to update, redesign, and manage a GitHub + Vercel website with adaptive daily forms, a full-repo AI editor, live preview, and version history.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
