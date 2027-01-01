@@ -362,7 +362,7 @@ export function createApiRouter(): Router {
         if (p.startsWith('src/') && /\.(tsx?|css|json)$/i.test(p)) return true;
         return false;
       });
-      const filesToLoad = prioritized.slice(0, 18);
+      const filesToLoad = prioritized.slice(0, 12);
       const repoFiles = await getMultipleFiles(filesToLoad);
 
       const safeHistory = Array.isArray(history)

@@ -59,10 +59,13 @@ export async function apiRequest<T>(
   }
 
   if (!res.ok) {
-    const msg =
+    const rawMsg =
       (data && typeof data === 'object' && 'error' in data && typeof (data as { error: unknown }).error === 'string'
         ? (data as { error: string }).error
         : null) || `Request failed (${res.status})`;
+    const msg = rawMsg.includes('FUNCTION_INVOCATION_TIMEOUT')
+      ? 'The AI request took longer than Vercel’s timeout limit. Try again, or enable Fluid Compute / higher maxDuration in Vercel Project Settings → Functions.'
+      : rawMsg;
     throw new ApiError(msg, res.status);
   }
 

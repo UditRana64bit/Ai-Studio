@@ -230,6 +230,9 @@ export async function suggestCustomFields(eventDescription: string): Promise<{
       'You design clean, minimal web form schemas for a personal publishing studio. Return 4 to 7 focused fields tailored to the user event description. Avoid redundant fields. Always use camelCase keys.',
     input: `Design a concise, heartfelt form schema for updating a personal website for this event:\n"${eventDescription.trim()}"`,
     store: false,
+    generation_config: {
+      thinking_level: 'minimal',
+    },
     response_format: {
       type: 'text',
       mime_type: 'application/json',
@@ -276,7 +279,7 @@ export async function suggestCustomFields(eventDescription: string): Promise<{
 export async function syncSchemaFromRepo(files: Record<string, string>): Promise<StudioSchema> {
   const ai = getAiClient();
   const contextParts = Object.entries(files)
-    .map(([path, content]) => `--- ${path} ---\n${content.slice(0, 12000)}`)
+    .map(([path, content]) => `--- ${path} ---\n${content.slice(0, 8000)}`)
     .join('\n\n');
 
   const interaction = await ai.interactions.create({
@@ -285,6 +288,9 @@ export async function syncSchemaFromRepo(files: Record<string, string>): Promise
       'Inspect the provided React/Vite/Tailwind source files of a personal website and generate a `studio-schema.json` definition that lets the site owner quickly update its copy, dates, theme hints, and featured items using a simple form. Return 4 to 7 well-chosen fields whose keys clearly correspond to actual content in the repo.',
     input: `Analyze this target website repository and generate its matching studio-schema.json:\n\n${contextParts}`,
     store: false,
+    generation_config: {
+      thinking_level: 'minimal',
+    },
     response_format: {
       type: 'text',
       mime_type: 'application/json',
@@ -342,13 +348,13 @@ export async function generateDailyFormUpdate(params: {
 
   const fileContext = [
     params.repoFiles['src/data/defaults.ts']
-      ? `--- src/data/defaults.ts ---\n${params.repoFiles['src/data/defaults.ts'].slice(0, 14000)}`
+      ? `--- src/data/defaults.ts ---\n${params.repoFiles['src/data/defaults.ts'].slice(0, 10000)}`
       : '--- src/data/defaults.ts ---\n(File does not currently exist; create a clean typed defaults.ts export)',
     params.repoFiles['src/index.css']
-      ? `--- src/index.css ---\n${params.repoFiles['src/index.css'].slice(0, 8000)}`
+      ? `--- src/index.css ---\n${params.repoFiles['src/index.css'].slice(0, 5000)}`
       : '--- src/index.css ---\n(@import "tailwindcss"; with clean CSS custom properties)',
     params.repoFiles['index.html']
-      ? `--- index.html ---\n${params.repoFiles['index.html'].slice(0, 5000)}`
+      ? `--- index.html ---\n${params.repoFiles['index.html'].slice(0, 3500)}`
       : '--- index.html ---\n(Standard Vite React index.html)',
   ].join('\n\n');
 
@@ -372,7 +378,7 @@ Tasks:
 4. Provide a plain-English summary of what changed.
 ${
   params.includeIllustration
-    ? '5. Provide a clean, artful, editorial minimalist SVG illustration (`illustrationSvg`, viewBox="0 0 800 600") harmonized with the exact generated palette colors (paper, blush, accent, ink). Use ONLY safe SVG geometry (`<rect>`, `<circle>`, `<ellipse>`, `<path>`, `<line>`, `<g>`, `<defs>`, `<linearGradient>`, `<radialGradient>`). NO `<script>`, NO `<text>` clutter, NO external URLs, NO event handlers.'
+    ? '5. Provide a compact, artful minimalist SVG illustration (`illustrationSvg`, viewBox="0 0 800 600", under 1500 chars) harmonized with the generated palette colors (paper, blush, accent, ink). Use ONLY safe SVG geometry (`<rect>`, `<circle>`, `<ellipse>`, `<path>`, `<line>`, `<g>`, `<defs>`, `<linearGradient>`, `<radialGradient>`). NO `<script>`, NO `<text>` clutter, NO external URLs, NO event handlers.'
     : ''
 }`;
 
@@ -423,7 +429,7 @@ ${
     input: prompt,
     store: false,
     generation_config: {
-      thinking_level: 'medium',
+      thinking_level: 'low',
     },
     response_format: {
       type: 'text',
@@ -548,7 +554,8 @@ export async function runStudioChat(params: {
   const ai = getAiClient();
 
   const fileSnapshot = Object.entries(params.repoFiles)
-    .map(([path, content]) => `--- ${path} ---\n${content.slice(0, 14000)}`)
+    .slice(0, 12)
+    .map(([path, content]) => `--- ${path} ---\n${content.slice(0, 9000)}`)
     .join('\n\n');
 
   const stagedSummary =
@@ -592,7 +599,7 @@ Rules:
     input: prompt,
     store: false,
     generation_config: {
-      thinking_level: 'high',
+      thinking_level: 'low',
     },
     response_format: {
       type: 'text',
