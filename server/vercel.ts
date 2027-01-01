@@ -32,28 +32,85 @@ function normalizeState(raw?: string): DeploymentStatus['state'] {
   }
 }
 
+async function fetchDeployments(
+  token: string,
+  projectId: string,
+  teamParam?: { key: 'teamId' | 'slug'; value: string }
+): Promise<Response> {
+  const params = new URLSearchParams({ projectId, limit: '1' });
+  if (teamParam?.value) {
+    params.set(teamParam.key, teamParam.value);
+  }
+  return fetch(`https://api.vercel.com/v6/deployments?${params.toString()}`, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      'User-Agent': 'private-site-studio',
+    },
+  });
+}
+
+async function extractVercelError(res: Response): Promise<string> {
+  try {
+    const body = (await res.json()) as { error?: { message?: string }; message?: string };
+    const detail = body?.error?.message || body?.message;
+    if (detail) return detail;
+  } catch {
+    // Ignore parse error
+  }
+  return `Vercel API returned HTTP ${res.status}.`;
+}
+
 export async function getLatestDeployment(): Promise<DeploymentStatus> {
   if (!isVercelConfigured()) {
     return { configured: false };
   }
 
   const env = getEnv();
+  const explicitTeam = env.vercelTeamId
+    ? {
+        key: (env.vercelTeamId.startsWith('team_') ? 'teamId' : 'slug') as 'teamId' | 'slug',
+        value: env.vercelTeamId,
+      }
+    : undefined;
+
   try {
-    const res = await fetch(
-      `https://api.vercel.com/v6/deployments?projectId=${encodeURIComponent(env.vercelProjectId)}&limit=1`,
-      {
+    let res = await fetchDeployments(env.vercelToken, env.vercelProjectId, explicitTeam);
+
+    // If teamId wasn't provided and Vercel returned 403/404, try discovering accessible teams automatically.
+    if (!res.ok && !explicitTeam && (res.status === 403 || res.status === 404)) {
+      const teamsRes = await fetch('https://api.vercel.com/v2/teams?limit=10', {
         headers: {
           Authorization: `Bearer ${env.vercelToken}`,
           'User-Agent': 'private-site-studio',
         },
+      });
+      if (teamsRes.ok) {
+        const teamsBody = (await teamsRes.json()) as {
+          teams?: Array<{ id?: string; slug?: string }>;
+        };
+        for (const team of teamsBody.teams ?? []) {
+          if (!team.id) continue;
+          const retryRes = await fetchDeployments(env.vercelToken, env.vercelProjectId, {
+            key: 'teamId',
+            value: team.id,
+          });
+          if (retryRes.ok) {
+            res = retryRes;
+            break;
+          }
+        }
       }
-    );
+    }
 
     if (!res.ok) {
+      const detail = await extractVercelError(res);
       return {
         configured: true,
         state: 'UNKNOWN',
-        error: `Vercel API returned HTTP ${res.status}.`,
+        error:
+          res.status === 403
+            ? `${detail} Check that VERCEL_TOKEN scope includes this project's team.`
+            : detail,
       };
     }
 

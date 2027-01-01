@@ -11,6 +11,7 @@ export interface ServerEnv {
   liveSiteUrl: string;
   vercelToken: string;
   vercelProjectId: string;
+  vercelTeamId: string;
   isProduction: boolean;
 }
 
@@ -42,6 +43,7 @@ export function getEnv(): ServerEnv {
     liveSiteUrl: sanitizeHttpUrl(process.env.LIVE_SITE_URL ?? ''),
     vercelToken: (process.env.VERCEL_TOKEN ?? '').trim(),
     vercelProjectId: (process.env.VERCEL_PROJECT_ID ?? '').trim(),
+    vercelTeamId: (process.env.VERCEL_TEAM_ID ?? '').trim(),
     isProduction: process.env.NODE_ENV === 'production',
   };
 }

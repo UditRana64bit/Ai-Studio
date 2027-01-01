@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Eye, EyeOff, Lock, ArrowRight } from 'lucide-react';
-import { apiRequest, ApiError } from '../lib/api';
+import { apiRequest, ApiError, setMemorySessionToken } from '../lib/api';
 import type { SessionInfo } from '../types/studio';
 
 interface LoginViewProps {
@@ -49,11 +49,18 @@ export function LoginView({
     setSubmitting(true);
     try {
       const endpoint = isBootstrapMode ? '/api/auth/bootstrap' : '/api/auth/login';
-      const result = await apiRequest<{ authenticated: boolean; username: string }>(endpoint, {
+      const result = await apiRequest<{
+        authenticated: boolean;
+        username: string;
+        sessionToken?: string;
+      }>(endpoint, {
         method: 'POST',
         body: JSON.stringify({ username: username.trim(), password }),
       });
       if (result.authenticated) {
+        if (result.sessionToken) {
+          setMemorySessionToken(result.sessionToken);
+        }
         onAuthenticated(result.username);
       }
     } catch (err) {

@@ -21,7 +21,15 @@ const loginAttempts = new Map<string, { count: number; resetAt: number }>();
 
 function getSigningSecret(): string {
   const env = getEnv();
-  return env.sessionSecret || ephemeralSecret;
+  if (env.sessionSecret) return env.sessionSecret;
+  if (env.adminUsername && env.adminPassword) {
+    // Stable across serverless cold starts when SESSION_SECRET isn't explicitly set.
+    return crypto
+      .createHmac('sha256', env.adminPassword)
+      .update(`private-site-studio-session:${env.adminUsername}`)
+      .digest('hex');
+  }
+  return ephemeralSecret;
 }
 
 function sha256(value: string): Buffer {
@@ -169,7 +177,7 @@ function buildCookieString(req: Request, value: string, maxAgeSeconds: number): 
   const secure = isHttpsRequest(req);
   const crossSite = isCrossSiteIframe(req);
   const parts = [
-    `${COOKIE_NAME}=${encodeURIComponent(value)}`,
+    `${COOKIE_NAME}=${value}`,
     'Path=/',
     'HttpOnly',
     `Max-Age=${maxAgeSeconds}`,
@@ -184,12 +192,13 @@ function buildCookieString(req: Request, value: string, maxAgeSeconds: number): 
   return parts.join('; ');
 }
 
-export function issueSessionCookie(req: Request, res: Response, username: string): void {
+export function issueSessionCookie(req: Request, res: Response, username: string): string {
   const token = signToken({
     u: username,
     exp: Date.now() + SESSION_TTL_MS,
   });
   res.setHeader('Set-Cookie', buildCookieString(req, token, Math.floor(SESSION_TTL_MS / 1000)));
+  return token;
 }
 
 export function clearSessionCookie(req: Request, res: Response): void {
@@ -197,11 +206,25 @@ export function clearSessionCookie(req: Request, res: Response): void {
 }
 
 export function getSessionUser(req: Request): string | null {
+  // 1. Primary: verified HttpOnly signed session cookie
   const cookies = parseCookies(req.headers.cookie);
-  const raw = cookies[COOKIE_NAME];
-  if (!raw) return null;
-  const verified = verifyToken(raw);
-  return verified ? verified.u : null;
+  const rawCookie = cookies[COOKIE_NAME];
+  if (rawCookie) {
+    const verified = verifyToken(rawCookie);
+    if (verified) return verified.u;
+  }
+
+  // 2. Fallback for strict iframes that block third-party cookies: in-memory Bearer token
+  const authHeader = String(req.headers.authorization ?? '');
+  if (authHeader.startsWith('Bearer ')) {
+    const bearer = authHeader.slice(7).trim();
+    if (bearer) {
+      const verified = verifyToken(bearer);
+      if (verified) return verified.u;
+    }
+  }
+
+  return null;
 }
 
 function verifyCsrf(req: Request): boolean {

@@ -8,9 +8,16 @@ export class ApiError extends Error {
 }
 
 let unauthorizedHandler: (() => void) | null = null;
+// Held strictly in JS memory (never localStorage/sessionStorage) so strict iframes
+// that block cookies still stay signed in across dashboard tabs.
+let memorySessionToken: string | null = null;
 
 export function setUnauthorizedHandler(handler: () => void): void {
   unauthorizedHandler = handler;
+}
+
+export function setMemorySessionToken(token: string | null): void {
+  memorySessionToken = token;
 }
 
 export async function apiRequest<T>(
@@ -22,17 +29,23 @@ export async function apiRequest<T>(
     ...(options.headers as Record<string, string> | undefined),
   };
 
+  if (memorySessionToken && !headers.Authorization) {
+    headers.Authorization = `Bearer ${memorySessionToken}`;
+  }
+
   if (options.body && !headers['Content-Type']) {
     headers['Content-Type'] = 'application/json';
   }
 
   const res = await fetch(path, {
     ...options,
-    credentials: 'same-origin',
+    credentials: 'include',
+    cache: 'no-store',
     headers,
   });
 
   if (res.status === 401 && !path.startsWith('/api/auth/')) {
+    memorySessionToken = null;
     unauthorizedHandler?.();
   }
 

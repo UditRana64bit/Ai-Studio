@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { LogOut, Loader2 } from 'lucide-react';
-import { apiRequest, setUnauthorizedHandler } from './lib/api';
+import { apiRequest, setMemorySessionToken, setUnauthorizedHandler } from './lib/api';
 import { ToastProvider, useToast } from './components/Toast';
 import { LoginView } from './components/LoginView';
 import { DailyFormView } from './components/DailyFormView';
@@ -95,6 +95,7 @@ function StudioShell() {
     } catch {
       // Clear local session regardless
     }
+    setMemorySessionToken(null);
     setSession((prev) => ({
       authenticated: false,
       configured: prev?.configured ?? true,

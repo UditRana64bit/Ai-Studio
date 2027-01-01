@@ -108,8 +108,8 @@ export function createApiRouter(): Router {
       res.status(403).json({ error: 'Could not complete initial setup.' });
       return;
     }
-    issueSessionCookie(req, res, username.trim());
-    res.json({ authenticated: true, username: username.trim() });
+    const token = issueSessionCookie(req, res, username.trim());
+    res.json({ authenticated: true, username: username.trim(), sessionToken: token });
   });
 
   router.post('/auth/login', (req: Request, res: Response) => {
@@ -145,8 +145,8 @@ export function createApiRouter(): Router {
       return;
     }
     clearLoginFailures(ip);
-    issueSessionCookie(req, res, username.trim());
-    res.json({ authenticated: true, username: username.trim() });
+    const token = issueSessionCookie(req, res, username.trim());
+    res.json({ authenticated: true, username: username.trim(), sessionToken: token });
   });
 
   router.post('/auth/logout', (req: Request, res: Response) => {
