@@ -30,6 +30,7 @@ const DEFAULT_CONFIG: StudioConfig = {
 function StudioShell() {
   const { notify } = useToast();
   const [session, setSession] = useState<SessionInfo | null>(null);
+  const [sessionError, setSessionError] = useState<string>('');
   const [config, setConfig] = useState<StudioConfig>(DEFAULT_CONFIG);
   const [activeTab, setActiveTab] = useState<WorkspaceTab>('form');
   const [syncedSchema, setSyncedSchema] = useState<StudioSchema | null>(null);
@@ -38,11 +39,17 @@ function StudioShell() {
   const [historyRefreshSignal, setHistoryRefreshSignal] = useState(0);
 
   const loadSession = useCallback(async () => {
+    setSessionError('');
     try {
       const info = await apiRequest<SessionInfo>('/api/auth/session');
       setSession(info);
-    } catch {
-      setSession({ authenticated: false, configured: false, canBootstrap: false });
+    } catch (err) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : 'Unable to reach the server API.';
+      setSessionError(msg);
+      setSession({ authenticated: false, configured: true, canBootstrap: false });
     }
   }, []);
 
@@ -73,6 +80,7 @@ function StudioShell() {
   }, [session?.authenticated, loadConfig]);
 
   const handleAuthenticated = (username: string) => {
+    setSessionError('');
     setSession({
       authenticated: true,
       username,
@@ -114,7 +122,14 @@ function StudioShell() {
   }
 
   if (!session.authenticated) {
-    return <LoginView session={session} onAuthenticated={handleAuthenticated} />;
+    return (
+      <LoginView
+        session={session}
+        sessionError={sessionError}
+        onRetrySession={loadSession}
+        onAuthenticated={handleAuthenticated}
+      />
+    );
   }
 
   const missingEnvItems: string[] = [];

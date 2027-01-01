@@ -1,5 +1,5 @@
-import express, { type Express } from 'express';
-import { createApiRouter } from './routes';
+import express, { type Express, type Request, type Response, type NextFunction } from 'express';
+import { createApiRouter } from './routes.js';
 
 export function createApp(): Express {
   const app = express();
@@ -21,6 +21,14 @@ export function createApp(): Express {
   // Catch-all JSON 404 for unknown /api/* endpoints
   app.use('/api/*', (_req, res) => {
     res.status(404).json({ error: 'API endpoint not found.' });
+  });
+
+  // Global JSON error handler for unexpected runtime errors
+  app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+    console.error('Unhandled API error:', err);
+    if (res.headersSent) return;
+    const message = err instanceof Error ? err.message : 'Internal server error.';
+    res.status(500).json({ error: message });
   });
 
   return app;

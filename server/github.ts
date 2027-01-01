@@ -1,4 +1,4 @@
-import { getEnv, isGitHubConfigured } from './env';
+import { getEnv, isGitHubConfigured } from './env.js';
 import type { CommitEntry, FileChange, RepoFileSummary } from '../src/types/studio';
 
 const GITHUB_API = 'https://api.github.com';

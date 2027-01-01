@@ -12,13 +12,13 @@ import {
   requireAuth,
   verifyCredentials,
   type AuthedRequest,
-} from './auth';
+} from './auth.js';
 import {
   getEnv,
   isGeminiConfigured,
   isGitHubConfigured,
   isVercelConfigured,
-} from './env';
+} from './env.js';
 import {
   atomicCommit,
   getCommits,
@@ -28,15 +28,15 @@ import {
   revertToCommit,
   validateBranchName,
   validateRepoPath,
-} from './github';
-import { getLatestDeployment } from './vercel';
+} from './github.js';
+import { getLatestDeployment } from './vercel.js';
 import {
   generateDailyFormUpdate,
   getDefaultSchemaForMode,
   runStudioChat,
   suggestCustomFields,
   syncSchemaFromRepo,
-} from './gemini';
+} from './gemini.js';
 import type {
   FileChange,
   OccasionMode,

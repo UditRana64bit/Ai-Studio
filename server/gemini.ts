@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
-import { getEnv, isGeminiConfigured } from './env';
-import { verifyAndTunePalette } from './contrast';
+import { getEnv, isGeminiConfigured } from './env.js';
+import { verifyAndTunePalette } from './contrast.js';
 import type {
   ChatMessage,
   FileChange,

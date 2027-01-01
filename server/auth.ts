@@ -1,6 +1,6 @@
 import crypto from 'crypto';
 import type { Request, Response, NextFunction } from 'express';
-import { getEnv, isAuthEnvConfigured } from './env';
+import { getEnv, isAuthEnvConfigured } from './env.js';
 
 const COOKIE_NAME = 'pss_session';
 const SESSION_TTL_MS = 1000 * 60 * 60 * 24 * 7; // 7 days

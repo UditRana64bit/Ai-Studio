@@ -5,10 +5,17 @@ import type { SessionInfo } from '../types/studio';
 
 interface LoginViewProps {
   session: SessionInfo;
+  sessionError?: string;
+  onRetrySession?: () => void;
   onAuthenticated: (username: string) => void;
 }
 
-export function LoginView({ session, onAuthenticated }: LoginViewProps) {
+export function LoginView({
+  session,
+  sessionError,
+  onRetrySession,
+  onAuthenticated,
+}: LoginViewProps) {
   const isBootstrapMode = !session.configured && session.canBootstrap;
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -129,7 +136,25 @@ export function LoginView({ session, onAuthenticated }: LoginViewProps) {
               </p>
             </div>
 
-            {!session.configured && !session.canBootstrap && (
+            {sessionError && (
+              <div
+                role="alert"
+                className="mb-5 rounded-lg border border-[#B91C1C]/25 bg-[#FEF2F2] px-4 py-3 text-xs text-[#991B1B] leading-relaxed space-y-2"
+              >
+                <p>{sessionError}</p>
+                {onRetrySession && (
+                  <button
+                    type="button"
+                    onClick={onRetrySession}
+                    className="font-medium underline hover:text-[#7F1D1D]"
+                  >
+                    Retry connection
+                  </button>
+                )}
+              </div>
+            )}
+
+            {!sessionError && !session.configured && !session.canBootstrap && (
               <div className="mb-5 rounded-lg border border-[#B45309]/25 bg-[#FFFBEB] px-4 py-3 text-xs text-[#92400E] leading-relaxed">
                 Server credentials are not configured. Set <code className="font-mono">ADMIN_USERNAME</code> and{' '}
                 <code className="font-mono">ADMIN_PASSWORD</code> in your environment secrets to unlock access.

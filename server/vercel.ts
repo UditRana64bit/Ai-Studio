@@ -1,4 +1,4 @@
-import { getEnv, isVercelConfigured } from './env';
+import { getEnv, isVercelConfigured } from './env.js';
 import type { DeploymentStatus } from '../src/types/studio';
 
 interface VercelDeploymentItem {
